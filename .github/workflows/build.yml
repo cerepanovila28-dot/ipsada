@@ -1,0 +1,36 @@
+name: Build IPA
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Установить XcodeGen
+        run: brew install xcodegen
+
+      - name: Сгенерировать проект
+        run: xcodegen generate
+
+      - name: Собрать
+        run: |
+          xcodebuild -project RestoreApp.xcodeproj \
+            -scheme RestoreApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+
+      - name: Упаковать в .ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/RestoreApp.app Payload/
+          zip -r RestoreApp.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RestoreApp-ipa
+          path: RestoreApp.ipa
